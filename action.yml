@@ -1,0 +1,38 @@
+name: rattle-scan
+description: >-
+  Scan contract/spec markdown and Python contract decorators for weak
+  contracts that look strong but say nothing, and gate CI on the score.
+author: Gurvir Singh
+branding:
+  icon: shield
+  color: orange
+inputs:
+  path:
+    description: File or directory to scan
+    required: false
+    default: "."
+  fail-under:
+    description: Fail when the contract score is below this (0-100)
+    required: false
+    default: "70"
+  allow-empty:
+    description: Pass when no contract files are found
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      env:
+        RATTLE_SCAN_PATH: ${{ inputs.path }}
+        RATTLE_SCAN_FAIL_UNDER: ${{ inputs.fail-under }}
+        RATTLE_SCAN_ALLOW_EMPTY: ${{ inputs.allow-empty }}
+      run: |
+        args=("$RATTLE_SCAN_PATH" --fail-under "$RATTLE_SCAN_FAIL_UNDER")
+        if [ "$RATTLE_SCAN_ALLOW_EMPTY" = "true" ]; then
+          args+=(--allow-empty)
+        fi
+        PYTHONPATH="$GITHUB_ACTION_PATH" python -m rattle_scan "${args[@]}"
