@@ -61,6 +61,12 @@ class WeakFixtureTest(unittest.TestCase):
     def test_findings_have_line_numbers(self):
         self.assertTrue(all(f.line >= 1 for f in self.report.findings))
 
+    def test_reported_paths_use_forward_slashes(self):
+        for file_report in self.report.files:
+            self.assertNotIn("\\", file_report.file)
+            for finding in file_report.findings:
+                self.assertNotIn("\\", finding.file)
+
 
 class CliTest(unittest.TestCase):
     def run_cli(self, argv):
