@@ -141,6 +141,17 @@ class InlineContractTest(unittest.TestCase):
         self.assertIn("trivial-requires", found)
         self.assertIn("trivial-ensures", found)
 
+    def test_python_len_greater_than_one_is_not_trivial(self):
+        report = self.scan_text(
+            "mod.py",
+            "def requires(fn):\n    return fn\n\n"
+            "def ensures(fn):\n    return fn\n\n"
+            "@requires(lambda data: len(data) >= 2)\n"
+            "@ensures(lambda result: len(result) > 1)\n"
+            "def items(data):\n    return data\n",
+        )
+        self.assertEqual(rules(report), set())
+
 
 if __name__ == "__main__":
     unittest.main()

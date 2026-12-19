@@ -347,9 +347,11 @@ def _is_trivial_expr(node: ast.expr) -> bool:
             isinstance(left, ast.Call)
             and isinstance(left.func, ast.Name)
             and left.func.id == "len"
-            and isinstance(op, (ast.Gt, ast.GtE))
             and isinstance(right, ast.Constant)
-            and right.value in (0, 1)
+            and (
+                (isinstance(op, ast.Gt) and right.value == 0)
+                or (isinstance(op, ast.GtE) and right.value in (0, 1))
+            )
         ):
             return True
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
