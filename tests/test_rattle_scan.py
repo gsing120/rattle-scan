@@ -128,6 +128,35 @@ class InlineContractTest(unittest.TestCase):
         self.assertEqual(report.files, [])
         self.assertEqual(report.skipped, 1)
 
+    def test_python_docstring_section_content_on_following_lines(self):
+        report = self.scan_text(
+            "mod.py",
+            "def bump(x):\n"
+            '    """Increment.\n'
+            "\n"
+            "    Requires:\n"
+            "        x is positive.\n"
+            "    Ensures:\n"
+            "        result is x plus one.\n"
+            '    """\n'
+            "    return x + 1\n",
+        )
+        self.assertEqual(rules(report), set())
+
+    def test_python_empty_docstring_section_flagged(self):
+        report = self.scan_text(
+            "mod.py",
+            "def bump(x):\n"
+            '    """Increment.\n'
+            "\n"
+            "    Requires:\n"
+            "    Ensures:\n"
+            "        result is x plus one.\n"
+            '    """\n'
+            "    return x + 1\n",
+        )
+        self.assertIn("empty-section", rules(report))
+
     def test_python_trivial_requires_and_len_ensures(self):
         report = self.scan_text(
             "mod.py",

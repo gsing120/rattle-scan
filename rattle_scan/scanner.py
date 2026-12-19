@@ -441,12 +441,15 @@ def scan_python(path: Path, display: str) -> FileReport | None:
                     f"names ({', '.join(sorted(req_names))}); the guarantee "
                     "looks weaker than the precondition")
 
-        for label, present in (("Requires", doc_requires), ("Ensures", doc_ensures)):
-            if present:
-                match = re.search(rf"(?im)^\s*{label}\s*:\s*$", docstring)
-                if match:
-                    add(node.lineno, "empty-section", "error",
-                        f"{node.name} docstring {label}: section is empty")
+        doc_sections = _parse_sections(docstring.splitlines())
+        for canonical, label, present in (
+            ("requires", "Requires", doc_requires),
+            ("ensures", "Ensures", doc_ensures),
+        ):
+            section = doc_sections.get(canonical)
+            if present and section is not None and not section.content_lines:
+                add(node.lineno, "empty-section", "error",
+                    f"{node.name} docstring {label}: section is empty")
 
     in_proof = any(p.lower() == "proofs" for p in path.parts)
     for number, raw in enumerate(lines, start=1):
