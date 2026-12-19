@@ -481,9 +481,9 @@ def scan_path(root: Path) -> ScanReport:
         if suffix not in MARKDOWN_SUFFIXES and suffix != ".py":
             continue
         try:
-            display = str(path.relative_to(base)) if root.is_dir() else path.name
+            display = path.relative_to(base).as_posix() if root.is_dir() else path.name
         except ValueError:
-            display = str(path)
+            display = path.as_posix()
         result = (
             scan_markdown(path, display)
             if suffix in MARKDOWN_SUFFIXES
