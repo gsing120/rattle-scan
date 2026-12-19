@@ -262,9 +262,12 @@ def scan_markdown(path: Path, display: str) -> FileReport | None:
     requires = sections.get("requires")
     if ensures and ensures.content_lines:
         content = ensures.content_lines
+        # Inline code is common in contract markdown, so drop the backticks
+        # before matching: `result` is not None is the same trivial clause
+        # as result is not None.
         trivial = [
             (n, t) for n, t in content
-            if any(p.search(t.strip(" -*`")) for p in TRIVIAL_PATTERNS)
+            if any(p.search(t.replace("`", "").strip(" -*")) for p in TRIVIAL_PATTERNS)
         ]
         if len(trivial) == len(content):
             add(trivial[0][0], "trivial-ensures", "error",
