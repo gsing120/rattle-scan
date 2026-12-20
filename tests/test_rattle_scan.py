@@ -141,6 +141,21 @@ class InlineContractTest(unittest.TestCase):
         self.assertIn("trivial-requires", found)
         self.assertIn("trivial-ensures", found)
 
+    def test_python_len_comparison_boundaries(self):
+        for bound, trivial in (("> 0", True), (">= 0", True), (">= 1", True),
+                               ("> 1", False), (">= 2", False)):
+            with self.subTest(bound=bound):
+                report = self.scan_text(
+                    "mod.py",
+                    "def requires(fn):\n    return fn\n\n"
+                    "def ensures(fn):\n    return fn\n\n"
+                    "@requires(lambda data: len(data) >= 2)\n"
+                    f"@ensures(lambda result: len(result) {bound})\n"
+                    "def items(data):\n    return data\n",
+                )
+                expected = {"trivial-ensures"} if trivial else set()
+                self.assertEqual(rules(report), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
