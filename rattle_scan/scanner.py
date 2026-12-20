@@ -262,16 +262,17 @@ def scan_markdown(path: Path, display: str) -> FileReport | None:
     requires = sections.get("requires")
     if ensures and ensures.content_lines:
         content = ensures.content_lines
-        trivial = [
-            (n, t) for n, t in content
-            if any(p.search(t.strip(" -*`")) for p in TRIVIAL_PATTERNS)
-        ]
+        trivial = []
+        for line, text in content:
+            clause = text.replace("`", "").strip(" -*")
+            if any(pattern.search(clause) for pattern in TRIVIAL_PATTERNS):
+                trivial.append(line)
         if len(trivial) == len(content):
-            add(trivial[0][0], "trivial-ensures", "error",
+            add(trivial[0], "trivial-ensures", "error",
                 "every ensures line is trivially true (for example "
                 "'result is not None'); almost any implementation passes")
         elif trivial:
-            add(trivial[0][0], "trivial-ensures-line", "info",
+            add(trivial[0], "trivial-ensures-line", "info",
                 "one ensures line is trivially true and adds no guarantee")
         vague = [w for w in VAGUE_WORDS if re.search(rf"\b{re.escape(w)}\b", ensures.text, re.I)]
         concrete = re.search(r"\d|<=|>=|==|!=|<|>|`[^`]+`", ensures.text)

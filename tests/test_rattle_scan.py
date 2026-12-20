@@ -123,6 +123,17 @@ class InlineContractTest(unittest.TestCase):
         )
         self.assertEqual(report.score, 100)
 
+    def test_trivial_ensures_through_inline_code(self):
+        report = self.scan_text(
+            "contracts/thing.md",
+            "# Thing\n\n**Requires:** `x` is a positive integer.\n\n"
+            "**Ensures:** `result` is not None.\n\n"
+            "**Assumptions:** integers do not overflow.\n\n"
+            "**Failure modes:** non-integer `x` is rejected with an error.\n",
+        )
+        lines = [f.line for f in report.findings if f.rule == "trivial-ensures"]
+        self.assertEqual(lines, [5])
+
     def test_non_contract_markdown_skipped(self):
         report = self.scan_text("README.md", "# Hello\n\nNo contracts here.\n")
         self.assertEqual(report.files, [])
