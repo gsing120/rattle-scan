@@ -370,6 +370,28 @@ def _names_in(node: ast.expr) -> set[str]:
     return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
 
 
+def _empty_docstring_sections(docstring: str) -> set[str]:
+    empty = set()
+    pending = None
+    for line in docstring.splitlines():
+        if line.strip() in {"", "-", "*"}:
+            continue
+        if pending:
+            label, indent = pending
+            content = line.lstrip()
+            if len(line) - len(content) <= indent and (
+                re.match(r"[A-Za-z][\w -]*:", content) or HEADING_RE.match(content)
+            ):
+                empty.add(label)
+            pending = None
+        match = re.fullmatch(r"(\s*)(requires|ensures)\s*:\s*[-*]?", line.rstrip(), re.I)
+        if match:
+            pending = match.group(2).capitalize(), len(match.group(1))
+    if pending:
+        empty.add(pending[0])
+    return empty
+
+
 def scan_python(path: Path, display: str) -> FileReport | None:
     text = path.read_text(encoding="utf-8", errors="replace")
     try:
@@ -441,12 +463,9 @@ def scan_python(path: Path, display: str) -> FileReport | None:
                     f"names ({', '.join(sorted(req_names))}); the guarantee "
                     "looks weaker than the precondition")
 
-        for label, present in (("Requires", doc_requires), ("Ensures", doc_ensures)):
-            if present:
-                match = re.search(rf"(?im)^\s*{label}\s*:\s*$", docstring)
-                if match:
-                    add(node.lineno, "empty-section", "error",
-                        f"{node.name} docstring {label}: section is empty")
+        for label in sorted(_empty_docstring_sections(docstring)):
+            add(node.lineno, "empty-section", "error",
+                f"{node.name} docstring {label}: section is empty")
 
     in_proof = any(p.lower() == "proofs" for p in path.parts)
     for number, raw in enumerate(lines, start=1):
