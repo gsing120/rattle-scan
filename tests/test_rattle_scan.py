@@ -131,7 +131,8 @@ class InlineContractTest(unittest.TestCase):
             "**Assumptions:** integers do not overflow.\n\n"
             "**Failure modes:** non-integer `x` is rejected with an error.\n",
         )
-        self.assertIn("trivial-ensures", rules(report))
+        lines = [f.line for f in report.findings if f.rule == "trivial-ensures"]
+        self.assertEqual(lines, [5])
 
     def test_non_contract_markdown_skipped(self):
         report = self.scan_text("README.md", "# Hello\n\nNo contracts here.\n")
