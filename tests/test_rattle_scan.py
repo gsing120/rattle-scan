@@ -90,6 +90,38 @@ class CliTest(unittest.TestCase):
         self.assertTrue(payload["findings"])
         self.assertIn("score", payload["files"][0])
 
+    def test_json_gate_matches_exit_code_at_boundary(self):
+        for fixture, threshold, expected_code in (("strong", 100, 0), ("weak", 0, 0), ("weak", 100, 1)):
+            with self.subTest(fixture=fixture, threshold=threshold):
+                code, out, err = self.run_cli(
+                    [str(FIXTURES / fixture), "--json", "--fail-under", str(threshold)]
+                )
+                report = json.loads(out)
+                self.assertEqual(code, expected_code)
+                self.assertEqual(err, "")
+                self.assertEqual(report["fail_under"], threshold)
+                self.assertIs(report["passed"], code == 0)
+                self.assertEqual(report["files_scanned"], len(report["files"]))
+                self.assertNotIn("error", report)
+
+    def test_json_empty_scan_distinguishes_error_from_explicit_opt_in(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "README.md").write_text("# Just a readme\n")
+            code, out, err = self.run_cli([tmp, "--json"])
+            self.assertEqual((code, err), (2, ""))
+            rejected = json.loads(out)
+            self.assertEqual(rejected["error"], "no contract files found")
+            self.assertEqual(rejected["files_scanned"], 0)
+            self.assertNotIn("passed", rejected)
+
+            code, out, err = self.run_cli([tmp, "--json", "--allow-empty"])
+            self.assertEqual((code, err), (0, ""))
+            allowed = json.loads(out)
+            self.assertIs(allowed["passed"], True)
+            self.assertNotIn("error", allowed)
+            self.assertEqual(allowed["files"], [])
+            self.assertEqual(allowed["findings"], [])
+
     def test_empty_scan_exits_2_unless_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "README.md").write_text("# Just a readme\n")
