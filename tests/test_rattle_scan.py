@@ -157,6 +157,29 @@ class InlineContractTest(unittest.TestCase):
         )
         self.assertIn("empty-section", rules(report))
 
+    def test_docstring_headings_do_not_fill_an_empty_section(self):
+        for heading in ("Args:", "Returns:", "Raises:", "Requires: x > 0"):
+            with self.subTest(heading=heading):
+                report = self.scan_text(
+                    "mod.py",
+                    'def bump(x):\n    """Increment.\n\n'
+                    "    Requires:\n\n"
+                    f"    {heading}\n        Details.\n"
+                    "    Ensures: result is x plus one.\n"
+                    '    """\n    return x + 1\n',
+                )
+                self.assertIn("empty-section", rules(report))
+
+    def test_indented_docstring_content_can_include_a_colon(self):
+        report = self.scan_text(
+            "mod.py",
+            'def bump(x):\n    """Increment.\n\n'
+            "    Requires:\n        x: a positive integer.\n"
+            "    Ensures:\n        result: x plus one.\n"
+            '    """\n    return x + 1\n',
+        )
+        self.assertEqual(rules(report), set())
+
     def test_python_trivial_requires_and_len_ensures(self):
         report = self.scan_text(
             "mod.py",
